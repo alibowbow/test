@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b111a">
+<title>정복성 관절원판 변위 · TMJ 3D</title>
+<style>
+:root{color-scheme:dark;--bg:#0b111a;--panel:#111b28;--edge:#293545;--text:#f1f6fb;--sub:#a1b2c6;--acc:#5ce0cf;--red:#ff9285;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif;letter-spacing:-.02em;word-break:keep-all}
+button,input{font:inherit;letter-spacing:inherit} button{border:none;background:none;color:inherit;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;transition:background .16s,color .16s;touch-action:manipulation}
+button:hover{color:white;background:#243445}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+svg{display:block;flex-shrink:0}h1,h2,h3,p{margin:0}
+#shell{width:min(100%,1700px);margin:auto;min-height:100svh;display:flex;flex-direction:column;padding:0 clamp(16px,3vw,58px)}
+header,footer,.row,.bar,.cluster,.modes,.toolset,.item,.cap,.transport{display:flex;align-items:center}
+header{justify-content:space-between;gap:15px;padding:25px 0 23px}
+.title{display:flex;align-items:center;gap:16px}
+.logo{width:47px;height:47px;color:var(--acc)}
+h1{font-size:clamp(21px,1.85vw,30px);font-weight:710;letter-spacing:-.052em}
+.en{font-size:12px;color:var(--sub);letter-spacing:.025em;margin-top:5px}
+.cluster{gap:14px}.modes,.toolset{border-radius:11px;border:1px solid var(--edge);padding:4px;background:#101925}
+.modes button,.toolset button,.square{border-radius:7px;font-size:14px;color:#b5c5d4;min-height:36px;padding:0 18px;font-weight:600}
+.modes button[aria-pressed=true],.toolset button[aria-pressed=true]{color:var(--acc);background:#193a41}
+.square{width:38px;padding:0}
+#info{border:1px solid var(--edge);background:var(--panel);height:46px;width:46px;border-radius:11px}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(316px,25vw,390px);min-height:530px;border-radius:20px;overflow:hidden;border:1px solid var(--edge);background:var(--panel)}
+#viewer{display:flex;flex-direction:column;min-width:0}
+#stage{flex:1;position:relative;min-height:405px;overflow:hidden;background:radial-gradient(ellipse at 48% 46%,#243748 0%,#142231 49%,#0e1723 90%);isolation:isolate}
+#stage:before{position:absolute;inset:0;content:"";background-image:linear-gradient(#829db80a 1px,transparent 1px),linear-gradient(90deg,#829db80a 1px,transparent 1px);background-position:center;background-size:42px 42px;mask-image:radial-gradient(ellipse,#000 20%,#0009 90%)}
+#gl,#lines,#labels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#gl{cursor:grab;touch-action:none;pointer-events:all;outline:0}
+#gl:active{cursor:grabbing}
+.bar{position:absolute;top:18px;left:20px;right:20px;justify-content:space-between;gap:8px;pointer-events:none}
+.bar>*{pointer-events:auto}
+.toolset{background:#0d1623e8;padding:3px;border-color:#324254}
+.toolset button{font-size:13px;padding:0 13px;min-height:33px}
+.toolset .square{padding:0;width:36px;color:#becdde}
+.toolset .square[aria-pressed=true]{background:#203942;color:#77e4d5}
+.label{position:absolute;padding:5px 9px;border-radius:6px;white-space:nowrap;font-size:14px;font-weight:600;line-height:1.4;background:#101b29df;box-shadow:0 0 0 1px #93afca2b;color:#e9f0fa;transform:translateY(-50%)}
+.orient{position:absolute;inset:auto 24px 20px;display:flex;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:.06em;color:#a8b9cc;pointer-events:none}
+.orient span{display:flex;align-items:center;gap:7px}
+.orient .hint{font-size:12px;background:#0e1826cf;border-radius:16px;padding:6px 11px;letter-spacing:0;color:#92a6ba}
+#pulse{position:absolute;pointer-events:none;opacity:0}
+#pulse i{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;border:2px solid #ff9783}
+#pulse b{position:absolute;bottom:25px;left:0;transform:translateX(-50%);font-size:14px;color:#ffe4df;padding:7px 12px;border-radius:18px;background:#742e2b;white-space:nowrap;border:1px solid var(--red)}
+#pulse.on{animation:flash 1s both}#pulse.on i{animation:ring .8s both}
+@keyframes flash{0%{opacity:0}9%,75%{opacity:1}100%{opacity:0}}
+@keyframes ring{from{transform:scale(.5);opacity:1}to{transform:scale(2.6);opacity:0}}
+aside{border-left:1px solid var(--edge);padding:clamp(21px,2.1vw,33px);display:flex;flex-direction:column;gap:21px}
+.cap{justify-content:space-between;gap:10px}
+h2{font-size:18px;letter-spacing:-.045em} .small{font:12px var(--mono);color:#9db2c9;letter-spacing:.06em}
+#steps{display:flex;flex-direction:column;gap:6px;position:relative}
+.item{position:relative;text-align:left;border-radius:12px;width:100%;padding:12px 10px;justify-content:flex-start;gap:14px;border:1px solid transparent}
+.item:after{content:'';background:#38485b;height:calc(50% - 12px);width:1px;position:absolute;top:calc(50% + 16px);left:24px}
+.item:before{content:'';background:#38485b;height:calc(50% - 12px);width:1px;position:absolute;bottom:calc(50% + 16px);left:24px}
+.item:last-of-type:after,.item:first-of-type:before{display:none}
+.num{font:12px var(--mono);border-radius:50%;border:1px solid #3d4c61;color:#b4c5d8;width:29px;height:29px;flex-shrink:0;display:grid;place-items:center}
+.item[aria-current=true]{background:#17353d;border-color:#2c5a60}
+.item[aria-current=true] .num{background:var(--acc);color:#092a2c;border-color:var(--acc);font-weight:700}
+.item[aria-current=true] strong{color:var(--acc)}
+.item strong{display:block;font-size:15px;font-weight:650;line-height:1.5}.item small{display:block;color:var(--sub);margin-top:3px;font-size:12.5px;line-height:1.45}
+.wave{color:var(--red);margin-left:auto}
+#readout{margin-top:auto;border-top:1px solid var(--edge);padding-top:21px}
+#phase{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:650;color:var(--acc)}
+#phase:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+#desc{font-size:14px;color:#d2deeb;line-height:1.8;margin-top:10px;min-height:5.4em;word-break:keep-all}
+#meter{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:13px;margin-top:17px}
+#value{font:600 17px var(--mono);color:var(--text)}
+#track{height:4px;background:#2a3949;border-radius:5px;margin-top:10px;overflow:hidden}
+#fill{height:100%;background:var(--acc);width:0}
+.transport{padding:23px 25px 20px;gap:18px;border-top:1px solid var(--edge);background:#101a27}
+#play{border-radius:50%;background:var(--acc);color:#0a242b;width:48px;height:48px;flex-shrink:0}
+#play:hover{background:#93f3e5}
+#timeline{flex:1;position:relative;min-width:0;height:64px;--pos:0%}
+#timeline:before{position:absolute;content:"";left:0;right:0;top:30px;height:4px;background:linear-gradient(90deg,var(--acc) var(--pos),#354659 var(--pos));border-radius:3px}
+input[type=range]{position:absolute;top:16px;left:-7px;margin:0;width:calc(100% + 14px);height:32px;appearance:none;background:transparent;cursor:pointer;z-index:2;touch-action:none}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;background:#effffb;border:2px solid var(--acc);box-shadow:0 0 0 4px #5ce0cf22}
+input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:#effffb;border:2px solid var(--acc)}
+.tick,.mark{position:absolute;font-size:12px;line-height:16px}
+.tick{bottom:0;color:var(--sub)}.mid{left:50%;transform:translateX(-50%)}.end{right:0}
+.mark{top:-3px;color:var(--red);transform:translateX(-50%);padding:3px 5px;z-index:3;border-radius:4px}
+.mark:after{content:"";width:8px;height:8px;background:var(--red);transform:rotate(45deg);position:absolute;top:31px;border-radius:1px;pointer-events:none}
+#actions{display:flex;gap:3px;align-items:center}
+#actions .square{width:35px;height:38px}
+#actions button[aria-pressed=true]{color:var(--acc)}
+#speed{font:600 14px var(--mono);width:53px;border-radius:7px;padding:10px 0}
+footer{justify-content:space-between;padding:16px 2px 19px;color:#91a6bb;font-size:12.5px;gap:15px}
+footer button{color:#bed0e2;padding:5px;border-radius:5px}
+dialog{margin:auto;background:#13202e;color:var(--text);border:1px solid #334459;border-radius:20px;width:min(92vw,520px);padding:26px;line-height:1.75}
+dialog::backdrop{background:#030811b8;backdrop-filter:blur(6px)}
+dialog h3{font-size:15px;margin-top:17px;color:var(--acc)}dialog p{font-size:14px;word-break:normal;color:#d1deed}
+a{color:#bbd8ec;font-size:13px;display:block;line-height:1.9}
+[hidden]{display:none!important}
+#viewer.large{position:fixed;inset:0;z-index:100;background:#101925}
+#fail{position:absolute;top:44%;inset-inline:10%;text-align:center;color:var(--red)}
+@media(min-height:920px) and (min-width:980px){.item{padding-block:17px}aside{gap:30px}#desc{font-size:16px}.transport{padding:30px}.item strong{font-size:17px}.item small{font-size:14px}}
+@media(max-width:1100px){#shell{padding:0 17px}.transport{padding:18px 16px;gap:14px}aside{padding:19px;gap:15px}.item{padding-block:10px}.label{font-size:12px}.bar{inset:12px 12px auto}.orient{inset:auto 15px 15px}}
+@media(max-width:930px){
+main{display:flex;flex-direction:column;min-height:0}#stage{min-height:clamp(420px,65vw,580px)}aside{border:0;border-top:1px solid var(--edge);gap:14px}
+#steps{flex-direction:row;gap:5px}.item{justify-content:center;flex-direction:column;text-align:center;white-space:normal;gap:5px;padding:9px 3px}.item:after,.item:before,.item small,.wave{display:none}.item strong{font-size:13px}.num{width:24px;height:24px;font-size:11px}
+#readout{display:grid;grid-template-columns:1fr 120px;gap:0 12px;align-items:center;padding-top:15px}
+#desc{grid-row:2/4;grid-column:1;min-height:3.6em;margin-top:6px}#meter{margin:0;grid-row:2;grid-column:2}#track{grid-column:2;align-self:start}
+h2{font-size:16px} .title{gap:11px}header{padding:18px 0}
+}
+@media(max-width:690px){
+#shell{padding:0 10px}.logo{width:38px;height:38px}h1{font-size:20px}.title{gap:9px}.en{font-size:10px}
+header{flex-wrap:wrap;gap:13px;padding:15px 3px 12px}.cluster{width:100%}.modes{flex:1;padding:3px}.modes button{flex:1;min-height:32px;font-size:13px}
+#info{position:absolute;right:14px;top:17px;width:36px;height:36px}
+main{border-radius:15px}
+#stage{min-height:clamp(330px,86vw,465px)}.bar{inset:10px 9px auto}.toolset button{font-size:12px;min-height:30px;padding:0 10px}.toolset .square{width:32px}
+.label{font-size:11px;padding:3px 5px}.orient{inset:auto 11px 12px;font-size:10px}.orient .hint{font-size:10px}
+.transport{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 17px}
+#timeline{grid-area:1/1/2/3;height:58px}.tick,.mark{font-size:11px}
+#play{width:40px;height:40px}#actions{justify-self:end;gap:7px}
+aside{padding:15px 12px;gap:12px}#steps{gap:3px}.item{border-radius:9px}.item strong{font-size:12px;letter-spacing:-.05em}
+#readout{grid-template-columns:1fr 102px}#phase{font-size:13px}#desc{font-size:13px;grid-column:1/3;grid-row:3;min-height:3.6em}#meter{grid-row:1;font-size:12px}#track{grid-row:2;margin-top:6px;height:3px}#value{font-size:14px}
+footer{font-size:11px;line-height:1.6}footer button{display:none}
+}
+@media(max-height:530px) and (orientation:landscape){#viewer.large #stage{min-height:0}#viewer.large .transport{display:flex;padding:6px 18px}#viewer.large .hint{display:none}}
+
+@media(min-width:931px) and (max-height:850px){
+header{padding:16px 0}footer{padding:8px 0}aside{padding:18px 21px;gap:14px}.item{padding-block:8px}#readout{padding-top:14px}#meter{margin-top:10px}#desc{font-size:14px;line-height:1.65;min-height:5em;margin-top:7px}.transport{padding-block:16px}
+}
+@media(min-width:931px) and (max-height:765px){
+header{padding:12px 0}.logo{width:40px;height:40px}h1{font-size:22px}.en{margin-top:3px}footer{padding:6px 0;font-size:11px}aside{padding:16px 20px;gap:10px}.item{padding-block:7px}#steps{gap:3px}#desc{font-size:13.5px;line-height:1.65;min-height:5em}.transport{padding-block:12px}#meter{margin-top:9px}.bar{top:13px}.orient{bottom:10px}
+}
+@media(min-width:931px) and (max-height:680px){
+.item{padding-block:5px}.item small{margin-top:0}#readout{padding-top:9px}aside{gap:7px}#meter{margin-top:6px}.transport{padding-block:9px}main{min-height:490px}#stage{min-height:376px}
+}
+@media(min-width:931px) and (max-width:1200px){
+.item{padding-block:9px}#desc{font-size:13px;line-height:1.65;min-height:5em}
+}
+@media(max-width:410px){.orient .hint{padding:4px 5px;font-size:9px}.label{font-size:10.5px}.item strong{font-size:11.5px}#pulse b{font-size:12px;padding:4px 7px}}
+#viewer.large .orient .hint{pointer-events:none}
+#timeline .mark{z-index:1}
+#tag:focus-visible{outline-color:white}
+</style></head>
+<body>
+<div id="shell">
+<header>
+<div class="title">
+<svg viewBox="0 0 52 52" class="logo" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M5 21C9 5 25 4 33 13S44 19 48 16M6 28C8 38 13 35 12 46M26 47C23 38 27 33 31 28C35 21 26 16 18 18C12 19 8 23 9 29" /><path d="M18 13C28 10 33 25 42 23C46 22 48 28 43 29C32 31 30 19 18 17C14 17 14 14 18 13Z" stroke="none" fill="#ff9285"/></svg>
+<div><h1>정복성 관절원판 변위</h1><div class="en">Disc Displacement with Reduction · DDwR</div></div>
+</div>
+<div class="cluster"><div class="modes" role="group" aria-label="관절 상태"><button id="normal" aria-pressed="false">정상 관절</button><button id="displaced" aria-pressed="true">정복성 변위</button></div>
+<button id="info" class="square" data-i="info" aria-label="임상 해설과 참고 문헌"></button></div></header>
+<main>
+<section id="viewer" aria-label="턱관절 3D 시뮬레이션">
+<div id="stage">
+<canvas id="gl" aria-label="오른쪽이 전방인 턱관절 모형. 드래그로 회전하고 휠이나 두 손가락으로 확대합니다."></canvas>
+<svg id="lines" aria-hidden="true"></svg><div id="labels"></div>
+<div class="bar">
+<div class="toolset"><button id="cut" aria-pressed="true">시상 단면</button><button id="whole" aria-pressed="false">입체 보기</button></div>
+<div class="toolset">
+<button class="square" data-i="tag" id="tag" aria-label="구조 명칭" aria-pressed="true"></button>
+<button class="square" data-i="home" id="home" aria-label="시점 초기화"></button>
+<button class="square" data-i="full" id="full" aria-label="화면 확대"></button>
+</div></div>
+<div class="orient"><span>← 후방</span><span class="hint" data-i="orbit">드래그 회전 · 스크롤 확대</span><span>전방 →</span></div>
+<div id="pulse"><i></i><b></b></div>
+<p id="fail" hidden>3D 화면을 열 수 없습니다. WebGL을 지원하는 브라우저에서 하드웨어 가속을 켜고 다시 열어 주세요.</p>
+</div>
+<div class="transport">
+<button id="play" data-i="play" aria-label="재생"></button>
+<div id="timeline">
+<span class="tick">폐구</span><span class="tick mid">최대 개구</span><span class="tick end">폐구</span>
+<button class="mark" style="left:24%" id="openMark">개구 클릭</button>
+<button class="mark" style="left:84%" id="closeMark">폐구 클릭</button>
+<input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="개폐구 진행 위치">
+</div>
+<div id="actions"><button class="square" id="restart" data-i="restart" aria-label="처음으로"></button>
+<button class="square" id="loop" data-i="loop" aria-pressed="true" aria-label="반복 재생"></button>
+<button id="speed" aria-label="재생 속도 변경">1×</button>
+<button class="square" id="sound" data-i="mute" aria-pressed="false" aria-label="클릭음 켜기"></button></div>
+</div>
+</section>
+<aside>
+<div class="cap"><h2>개폐구 과정</h2><span id="count" class="small">01 / 05</span></div>
+<div id="steps"></div>
+<section id="readout">
+<div id="phase"></div><p id="desc"></p>
+<div id="meter">상대 개구량 <span id="value">0%</span></div><div id="track"><div id="fill"></div></div>
+</section>
+</aside>
+</main>
+<footer><span>교육용 모식도 · 클릭 시점과 개구량은 예시이며 개인마다 다릅니다.</span><button id="sources" data-i="book">임상 해설과 참고 문헌</button></footer>
+</div>
+<dialog id="details"><div class="cap"><h2>턱관절에서 왜 ‘딱’ 소리가 날까요?</h2><button class="square" id="dismiss" data-i="x" aria-label="닫기"></button></div>
+<h3>개구 클릭과 폐구 클릭</h3>
+<p>입을 다물었을 때 앞쪽에 있는 관절원판이 입을 벌리면서 과두와 정상적인 위치 관계를 회복합니다. 이를 정복이라고 합니다. 이때 ‘딱’ 소리나 잠깐 걸렸다 풀리는 느낌이 생길 수 있습니다. 닫을 때 원판이 다시 앞쪽으로 변위되며 작은 소리가 날 수도 있습니다. 두 소리가 한 쌍으로 나타나면 상호성 클릭이라고 합니다.</p>
+<h3>환자가 느낄 수 있는 증상</h3>
+<p>정복 후에는 대개 입을 충분히 벌릴 수 있습니다. 소리만 나고 아프지 않은 경우도 많으며, 씹을 때 귀 앞이 아플 수도 있습니다. 소리만으로 진단을 확정할 수는 없습니다. 통증이 지속되거나 턱이 잠겨 잘 벌어지지 않으면 진료가 필요합니다.</p>
+<h3>모형의 범위</h3>
+<p>전방 변위가 있는 한쪽 관절의 대표적인 예시입니다. 원판과 원판후조직의 색과 두께를 강조하고 주변 근육과 관절낭은 생략했습니다. 개구량은 모형의 최대 개구를 100%로 한 상대값입니다. 클릭음은 합성음입니다.</p>
+<h3>참고 문헌</h3>
+<a target="_blank" rel="noopener" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6382319/">Poluha 등 · 정복성 관절원판 변위의 기전과 임상 소견 ↗</a>
+<a target="_blank" rel="noopener" href="https://www.msdmanuals.com/professional/dental-disorders/temporomandibular-disorders/internal-temporomandibular-joint-tmj-derangement">MSD Manual · 턱관절 내장증 ↗</a>
+<a target="_blank" rel="noopener" href="https://www.nidcr.nih.gov/health-info/tmd">NIDCR · 턱관절장애와 관절음 ↗</a>
+</dialog>
+<script>
+/*The MIT License
+
+Copyright © 2010-2023 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+!/**
+ * @license
+ * Copyright 2010-2023 Three.js Authors
+ * SPDX-License-Identifier: MIT
+ */
+function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t="undefined"!=typeof globalThis?globalThis:t||self).THREE={})}(this,(function(t){"use strict";const e="160",n=1,i=2,r=3,s=0,a=1,o=100,l=204,c=205,h=0,u=1,d=2,p=0,m=1,f=2,g=3,_=4,v=5,x=6,y="attached",M="detached",S=300,b=301,T=302,E=303,w=304,A=306,R=1e3,C=1001,L=1002,P=1003,I=1004,U=1005,D=1006,N=1007,O=1008,F=1009,B=1012,z=1013,G=1014,H=1015,V=1016,k=1017,W=1018,X=1020,j=1023,q=1026,Y=1027,Z=1029,J=1031,K=1033,$=33776,Q=33777,tt=33778,et=33779,nt=35840,it=35841,rt=35842,st=35843,at=36196,ot=37492,lt=37496,ct=37808,ht=37809,ut=37810,dt=37811,pt=37812,mt=37813,ft=37814,gt=37815,_t=37816,vt=37817,xt=37818,yt=37819,Mt=37820,St=37821,bt=36492,Tt=36494,Et=36495,wt=36284,At=36285,Rt=36286,Ct=2300,Lt=2301,Pt=2302,It=2400,Ut=2401,Dt=2402,Nt=2500,Ot=2501,Ft=3e3,Bt=3001,zt="",Gt="srgb",Ht="srgb-linear",Vt="display-p3",kt="display-p3-linear",Wt="linear",Xt="srgb",jt="rec709",qt="p3",Yt=7680,Zt=35044,Jt="300 es",Kt=1035,$t=2e3,Qt=2001;class te{addEventListener(t,e){void 0===this._listeners&&(this._listeners={});const n=this._listeners;void 0===n[t]&&(n[t]=[]),-1===n[t].indexOf(e)&&n[t].push(e)}hasEventListener(t,e){if(void 0===this._listeners)return!1;const n=this._listeners;return void 0!==n[t]&&-1!==n[t].indexOf(e)}removeEventListener(t,e){if(void 0===this._listeners)return;const n=this._listeners[t];if(void 0!==n){const t=n.indexOf(e);-1!==t&&n.splice(t,1)}}dispatchEvent(t){if(void 0===this._listeners)return;const e=this._listeners[t.type];if(void 0!==e){t.target=this;const n=e.slice(0);for(let e=0,i=n.length;e<i;e++)n[e].call(this,t);t.target=null}}}const ee=["00","01","02","03","04","05","06","07","08","09","0a","0b","0c","0d","0e","0f","10
